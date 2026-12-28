@@ -3,19 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BINGO Multiplayer Real-Time</title>
-    <!-- Library PeerJS untuk koneksi Multiplayer Real-Time tanpa server sendiri -->
+    <title>BINGO 1-100 LIVE Multiplayer</title>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         :root {
-            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            --card-bg: rgba(30, 41, 59, 0.9);
+            --bg-gradient: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+            --card-bg: rgba(15, 23, 42, 0.85);
+            --panel-bg: rgba(30, 41, 59, 0.75);
             --accent: #38bdf8;
-            --accent-hover: #0ea5e9;
             --host-color: #a78bfa;
-            --bingo-gold: #fbbf24;
-            --marked-bg: #10b981;
-            --line-bg: #f59e0b;
+            --gold: #fbbf24;
+            --emerald: #10b981;
+            --rose: #f43f5e;
             --text-main: #f8fafc;
             --text-muted: #94a3b8;
         }
@@ -24,7 +23,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             user-select: none;
         }
 
@@ -36,19 +35,31 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 16px;
+            padding: 14px;
+            overflow-x: hidden;
         }
 
-        /* Modal Login */
+        /* Canvas Konfeti */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        /* Modal Login & Pemenang */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.88);
-            backdrop-filter: blur(8px);
+            background: rgba(2, 6, 23, 0.88);
+            backdrop-filter: blur(10px);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 1000;
+            padding: 16px;
             transition: opacity 0.3s, visibility 0.3s;
         }
 
@@ -59,27 +70,29 @@
         }
 
         .modal-box {
-            background: #1e293b;
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            border-radius: 16px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 20px;
             padding: 28px;
             width: 100%;
-            max-width: 400px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            max-width: 420px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.12);
             text-align: center;
         }
 
         .modal-box h2 {
-            font-size: 1.7rem;
+            font-size: 2rem;
+            font-weight: 900;
             margin-bottom: 6px;
-            background: linear-gradient(to right, #38bdf8, #a78bfa);
+            background: linear-gradient(to right, #fbbf24, #38bdf8, #a78bfa);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
         }
 
         .modal-box p {
             color: var(--text-muted);
-            font-size: 0.88rem;
+            font-size: 0.9rem;
             margin-bottom: 20px;
         }
 
@@ -93,21 +106,24 @@
             font-size: 0.82rem;
             color: var(--text-muted);
             margin-bottom: 6px;
+            font-weight: 600;
         }
 
-        .input-group input {
+        .input-group input, .input-group select {
             width: 100%;
             padding: 11px 14px;
-            border-radius: 8px;
+            border-radius: 10px;
             border: 1px solid #334155;
-            background: #0f172a;
+            background: #020617;
             color: var(--text-main);
             font-size: 1rem;
             outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        .input-group input:focus {
+        .input-group input:focus, .input-group select:focus {
             border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
         }
 
         .role-buttons {
@@ -119,244 +135,417 @@
 
         .btn {
             width: 100%;
-            padding: 11px 14px;
+            padding: 12px 14px;
             border: none;
-            border-radius: 8px;
-            background: var(--accent);
-            color: #0f172a;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #38bdf8, #0284c7);
+            color: #020617;
             font-size: 0.95rem;
-            font-weight: bold;
+            font-weight: 800;
             cursor: pointer;
-            transition: transform 0.1s, opacity 0.2s;
+            transition: transform 0.12s, filter 0.2s, opacity 0.2s;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
         }
 
-        .btn:hover { opacity: 0.92; }
-        .btn:active { transform: scale(0.97); }
-        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn:hover { filter: brightness(1.08); }
+        .btn:active { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 
-        .btn-host { background: var(--host-color); color: #1e1b4b; }
-        .btn-secondary { background: #334155; color: var(--text-main); }
+        .btn-host {
+            background: linear-gradient(135deg, #c084fc, #7c3aed);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+        }
 
-        /* Game Container */
-        .game-container {
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24, #d97706);
+            color: #451a03;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-secondary {
+            background: #334155;
+            color: var(--text-main);
+            box-shadow: none;
+        }
+
+        /* Layout Utama */
+        .game-wrapper {
             width: 100%;
-            max-width: 520px;
+            max-width: 820px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        @media (min-width: 760px) {
+            .game-wrapper {
+                grid-template-columns: 1.3fr 0.7fr;
+                align-items: start;
+            }
+        }
+
+        .card {
             background: var(--card-bg);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 20px;
-            padding: 20px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            padding: 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
         }
 
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
             padding-bottom: 10px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            font-size: 0.9rem;
+        }
+
+        .badges {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
         }
 
         .badge {
             padding: 4px 10px;
             border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: bold;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .badge-room {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(56, 189, 248, 0.35);
             cursor: pointer;
         }
 
-        .badge-room { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3); }
-        .badge-status { background: rgba(16, 185, 129, 0.15); color: #34d399; }
-        .badge-status.offline { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .badge-status { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+        .badge-status.offline { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+        .badge-target { background: rgba(251, 191, 36, 0.15); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.3); }
 
-        /* Area Angka yang Dipanggil */
+        /* Panel Angka Keluar */
         .caller-panel {
-            background: rgba(15, 23, 42, 0.75);
-            border-radius: 12px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
             padding: 12px;
             margin-bottom: 14px;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 12px;
+            gap: 14px;
         }
 
-        .last-number-box {
-            min-width: 68px;
-            height: 68px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #f59e0b, #d97706);
+        .last-number-ball {
+            min-width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fde047, #f59e0b 65%, #b45309 100%);
             color: #451a03;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             font-weight: 900;
-            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45), inset 0 -4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
         }
 
-        .last-number-box small { font-size: 0.65rem; font-weight: 700; opacity: 0.8; }
-        .last-number-box span { font-size: 1.9rem; line-height: 1; }
+        .last-number-ball.pop {
+            animation: ballPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes ballPop {
+            0% { transform: scale(0.6) rotate(-15deg); }
+            60% { transform: scale(1.18) rotate(8deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        .last-number-ball small { font-size: 0.62rem; font-weight: 800; letter-spacing: 1px; opacity: 0.85; }
+        .last-number-ball span { font-size: 2rem; line-height: 1; }
 
         .called-history {
             flex: 1;
-            font-size: 0.8rem;
+            min-width: 0;
+        }
+
+        .history-title {
+            font-size: 0.78rem;
             color: var(--text-muted);
-            max-height: 68px;
-            overflow-y: auto;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
         }
 
         .history-pills {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px;
-            margin-top: 4px;
+            gap: 5px;
+            max-height: 58px;
+            overflow-y: auto;
         }
 
         .pill {
-            background: #334155;
+            background: #0f172a;
+            border: 1px solid #334155;
             color: #e2e8f0;
             padding: 2px 7px;
             border-radius: 6px;
-            font-weight: bold;
             font-size: 0.75rem;
+            font-weight: 700;
         }
 
+        .pill.latest {
+            background: var(--gold);
+            color: #451a03;
+            border-color: #fde047;
+        }
+
+        /* Kontrol Host */
         .host-controls {
             display: none;
+            flex-direction: column;
             gap: 8px;
             margin-bottom: 14px;
+            padding: 10px;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px dashed rgba(167, 139, 250, 0.4);
+            border-radius: 12px;
         }
 
         .host-controls.show { display: flex; }
 
-        /* Pemain Live */
-        .players-bar {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-bottom: 12px;
+        .host-row {
             display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
+            gap: 8px;
             align-items: center;
-        }
-
-        .player-chip {
-            background: rgba(255,255,255,0.08);
-            padding: 3px 8px;
-            border-radius: 12px;
-            color: #e2e8f0;
         }
 
         /* Papan Bingo */
         .bingo-letters {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
-            margin-bottom: 6px;
+            gap: 7px;
+            margin-bottom: 7px;
             text-align: center;
             font-weight: 900;
-            font-size: 1.2rem;
-            color: var(--accent);
+            font-size: 1.35rem;
+            letter-spacing: 2px;
         }
+
+        .bingo-letters div:nth-child(1) { color: #38bdf8; }
+        .bingo-letters div:nth-child(2) { color: #a78bfa; }
+        .bingo-letters div:nth-child(3) { color: #fbbf24; }
+        .bingo-letters div:nth-child(4) { color: #34d399; }
+        .bingo-letters div:nth-child(5) { color: #fb7185; }
 
         .board {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 6px;
+            gap: 7px;
             margin-bottom: 14px;
         }
 
         .cell {
             aspect-ratio: 1;
-            background: #0f172a;
+            background: linear-gradient(145deg, #0f172a, #1e293b);
             border: 2px solid #334155;
-            border-radius: 10px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.25rem;
-            font-weight: bold;
+            font-size: 1.3rem;
+            font-weight: 800;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: transform 0.15s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+            position: relative;
         }
 
+        .cell:hover { transform: translateY(-2px); border-color: var(--accent); }
+
         .cell.called-hint {
-            border-color: var(--bingo-gold);
-            box-shadow: inset 0 0 8px rgba(251, 191, 36, 0.35);
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.35), inset 0 0 8px rgba(251, 191, 36, 0.2);
+            animation: hintGlow 1.5s infinite alternate;
+        }
+
+        @keyframes hintGlow {
+            from { box-shadow: 0 0 6px rgba(251, 191, 36, 0.25); }
+            to { box-shadow: 0 0 16px rgba(251, 191, 36, 0.65); }
         }
 
         .cell.marked {
-            background: var(--marked-bg);
-            border-color: #34d399;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-color: #6ee7b7;
             color: #022c22;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+            animation: none;
+        }
+
+        .cell.free-cell {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border-color: #a5b4fc;
+            color: #fff;
+            font-size: 0.78rem;
+            letter-spacing: 0.5px;
+            flex-direction: column;
+            line-height: 1.1;
+            cursor: default;
         }
 
         .cell.in-line {
-            background: var(--line-bg);
-            border-color: #fde68a;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            border-color: #fef08a;
             color: #451a03;
-            animation: pulse 1s infinite alternate;
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+            animation: linePulse 0.9s infinite alternate;
         }
 
-        @keyframes pulse {
+        @keyframes linePulse {
             from { transform: scale(1); }
-            to { transform: scale(1.04); }
+            to { transform: scale(1.05); }
         }
 
-        .winner-banner {
-            display: none;
-            text-align: center;
-            padding: 12px;
-            margin-bottom: 12px;
+        /* Sidebar Leaderboard & Pengaturan */
+        .side-title {
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--gold);
+        }
+
+        .leaderboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .lb-item {
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .lb-item.winner {
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.25), rgba(245, 158, 11, 0.1));
+            border-color: var(--gold);
+        }
+
+        .lb-score {
+            background: #1e293b;
+            padding: 3px 9px;
             border-radius: 12px;
-            background: linear-gradient(90deg, #f59e0b, #ef4444);
-            color: white;
-            font-weight: 900;
-            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--accent);
+            font-size: 0.82rem;
         }
 
-        .winner-banner.show { display: block; }
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 9px 12px;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 10px;
+            font-size: 0.86rem;
+            margin-bottom: 8px;
+        }
+
+        .switch {
+            position: relative;
+            width: 42px;
+            height: 24px;
+            cursor: pointer;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            inset: 0;
+            background: #334155;
+            border-radius: 24px;
+            transition: 0.25s;
+        }
+        .slider::before {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.25s;
+        }
+        input:checked + .slider { background: var(--emerald); }
+        input:checked + .slider::before { transform: translateX(18px); }
 
         .footer-controls {
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
+            flex-wrap: wrap;
         }
 
         .toast {
             position: fixed;
-            bottom: 20px;
-            background: #10b981;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--emerald);
             color: #022c22;
-            padding: 10px 18px;
+            padding: 10px 20px;
             border-radius: 30px;
-            font-weight: bold;
-            font-size: 0.85rem;
+            font-weight: 800;
+            font-size: 0.88rem;
             opacity: 0;
-            transform: translateY(20px);
             transition: all 0.3s;
             pointer-events: none;
+            z-index: 1500;
         }
-        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        .winner-modal-emoji { font-size: 4rem; margin-bottom: 8px; animation: bounce 0.8s infinite alternate; }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
     </style>
 </head>
 <body>
 
-    <!-- Login Modal -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 1. Modal Login -->
     <div id="loginModal" class="modal-overlay">
         <div class="modal-box">
-            <h2>🎲 BINGO LIVE</h2>
-            <p>Main bareng teman secara real-time!</p>
+            <h2>🎲 BINGO 1–100</h2>
+            <p>Multiplayer Real-Time • Siapa cepat dapat BINGO dialah pemenangnya!</p>
             <div class="input-group">
-                <label for="nicknameInput">Nama / Panggilan</label>
-                <input type="text" id="nicknameInput" placeholder="Contoh: Budi" maxlength="12">
+                <label for="nicknameInput">Nama Panggilan</label>
+                <input type="text" id="nicknameInput" placeholder="Contoh: Andi" maxlength="12">
             </div>
             <div class="input-group">
                 <label for="roomInput">Kode Ruangan (Room Code)</label>
-                <input type="text" id="roomInput" placeholder="Contoh: PARTY88" maxlength="15">
+                <input type="text" id="roomInput" placeholder="Contoh: SERU100" maxlength="15">
             </div>
             <div class="role-buttons">
                 <button class="btn btn-host" id="createRoomBtn">👑 Buat Room (Host)</button>
@@ -365,103 +554,241 @@
         </div>
     </div>
 
-    <!-- Main Game -->
-    <div class="game-container">
-        <div class="header">
-            <div>
-                <strong id="displayName">---</strong>
-                <span id="roleTag" style="font-size:0.75rem; color:#94a3b8;"></span>
-            </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-                <span class="badge badge-status offline" id="connStatus">● Offline</span>
-                <span class="badge badge-room" id="roomBadge" title="Salin link undangan">Room: <span id="displayRoom">---</span> 📋</span>
-            </div>
-        </div>
-
-        <div id="winnerBanner" class="winner-banner"></div>
-
-        <!-- Panel Angka yang Keluar -->
-        <div class="caller-panel">
-            <div class="last-number-box">
-                <small>ANGKA</small>
-                <span id="lastNumber">--</span>
-            </div>
-            <div class="called-history">
-                <div>Riwayat (<span id="calledCount">0</span>/25):</div>
-                <div class="history-pills" id="historyPills"></div>
-            </div>
-        </div>
-
-        <!-- Tombol Khusus Host -->
-        <div class="host-controls" id="hostControls">
-            <button class="btn btn-host" id="drawBtn">🎲 Kocok Angka Berikutnya</button>
-            <button class="btn btn-secondary" id="newRoundBtn" style="width:auto;">🔄 Ronde Baru</button>
-        </div>
-
-        <div class="players-bar" id="playersBar">
-            <span>Pemain:</span>
-        </div>
-
-        <div class="bingo-letters">
-            <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
-        </div>
-
-        <div class="board" id="bingoBoard"></div>
-
-        <div class="footer-controls">
-            <div style="font-weight:bold; font-size:0.95rem;">
-                Garis: <span id="lineCount" style="color:var(--bingo-gold); font-size:1.2rem;">0</span> / 5
-            </div>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-secondary" id="shuffleLocalBtn" style="padding:7px 12px; font-size:0.85rem;">Acak Kartu</button>
-                <button class="btn btn-secondary" id="shareBtn" style="padding:7px 12px; font-size:0.85rem;">🔗 Undang</button>
+    <!-- 2. Modal Pemenang (Game Selesai Otomatis) -->
+    <div id="winnerModal" class="modal-overlay hidden">
+        <div class="modal-box" style="border-color: var(--gold);">
+            <div class="winner-modal-emoji">🏆</div>
+            <h2 id="winnerModalTitle">BINGO!</h2>
+            <p id="winnerModalSub" style="color:#f8fafc; font-size:1.1rem; font-weight:700; margin-bottom:18px;">
+                Pemenang telah ditemukan!
+            </p>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <button class="btn btn-gold" id="modalNewRoundBtn" style="display:none;">🔄 Main Ronde Baru</button>
+                <button class="btn btn-secondary" id="closeWinnerModalBtn">👀 Lihat Papan</button>
             </div>
         </div>
     </div>
 
-    <div id="toast" class="toast">Link undangan berhasil disalin!</div>
+    <!-- 3. Arena Permainan -->
+    <div class="game-wrapper">
+        <!-- Kolom Kiri: Papan & Caller -->
+        <div class="card">
+            <div class="header">
+                <div>
+                    <strong id="displayName" style="font-size:1.05rem;">---</strong>
+                    <span id="roleTag" style="font-size:0.78rem; color:var(--text-muted);"></span>
+                </div>
+                <div class="badges">
+                    <span class="badge badge-target" id="targetBadge">Target: 1 Garis</span>
+                    <span class="badge badge-status offline" id="connStatus">○ Offline</span>
+                    <span class="badge badge-room" id="roomBadge" title="Salin link undangan">Room: <span id="displayRoom">---</span> 📋</span>
+                </div>
+            </div>
+
+            <!-- Panel Angka yang Keluar -->
+            <div class="caller-panel">
+                <div class="last-number-ball" id="lastBall">
+                    <small>ANGKA</small>
+                    <span id="lastNumber">--</span>
+                </div>
+                <div class="called-history">
+                    <div class="history-title">
+                        <span>Riwayat Keluar</span>
+                        <span><strong id="calledCount" style="color:var(--gold);">0</strong> / 100</span>
+                    </div>
+                    <div class="history-pills" id="historyPills"></div>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Host -->
+            <div class="host-controls" id="hostControls">
+                <div class="host-row">
+                    <button class="btn btn-gold" id="drawBtn" style="flex:2;">🎲 Kocok Angka (1–100)</button>
+                    <button class="btn btn-secondary" id="newRoundBtn" style="flex:1;">🔄 Ronde Baru</button>
+                </div>
+                <div class="host-row" style="font-size:0.82rem; color:var(--text-muted); justify-content:space-between;">
+                    <span>Target Menang (langsung selesai):</span>
+                    <select id="targetSelect" style="background:#0f172a; color:#fff; border:1px solid #475569; border-radius:6px; padding:4px 8px;">
+                        <option value="1">1 Garis (Cepat)</option>
+                        <option value="3" selected>3 Garis (Seru)</option>
+                        <option value="5">5 Garis (Pro)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bingo-letters">
+                <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+            </div>
+
+            <div class="board" id="bingoBoard"></div>
+
+            <div class="footer-controls">
+                <div style="font-weight:800; font-size:0.95rem;">
+                    Garismu: <span id="lineCount" style="color:var(--gold); font-size:1.25rem;">0</span> / <span id="targetDisplay">3</span>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="btn btn-secondary" id="shuffleLocalBtn" style="width:auto; padding:8px 12px; font-size:0.82rem;">Acak Kartu</button>
+                    <button class="btn" id="shareBtn" style="width:auto; padding:8px 12px; font-size:0.82rem;">🔗 Undang</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Leaderboard & Pengaturan -->
+        <div class="card">
+            <div class="side-title">
+                <span>🏆 Papan Skor Live</span>
+                <span id="roundStateTag" style="font-size:0.75rem; color:var(--emerald);">Berlangsung</span>
+            </div>
+            <div class="leaderboard" id="leaderboard"></div>
+
+            <div class="side-title" style="color:var(--accent); margin-top:8px;">⚙️ Pengaturan</div>
+            <div class="toggle-row">
+                <span>⚡ Auto-Tandai Angka</span>
+                <label class="switch">
+                    <input type="checkbox" id="autoMarkToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <span>🔊 Efek Suara</span>
+                <label class="switch">
+                    <input type="checkbox" id="soundToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Berhasil!</div>
 
     <script>
-        const ROOM_PREFIX = 'bingo-live-gh-';
+        const ROOM_PREFIX = 'bingo100-live-gh-';
+        const MAX_NUMBER = 100;
+        const FREE_INDEX = 12; // Tengah 5x5
+
         let peer = null;
-        let connections = []; // Khusus Host
-        let hostConn = null;  // Khusus Player
+        let connections = [];
+        let hostConn = null;
 
         let isHost = false;
         let currentRoom = '';
         let currentNickname = '';
+        let targetLines = 3;
+        let gameOver = false;
+        let winnerName = '';
+        let isDrawing = false;
+
         let boardNumbers = [];
-        let markedSet = new Set();
+        let markedSet = new Set([FREE_INDEX]);
         let calledNumbers = [];
         let playersList = [];
-        let winnerName = '';
+        let lastLineCount = 0;
 
         // DOM
         const loginModal = document.getElementById('loginModal');
+        const winnerModal = document.getElementById('winnerModal');
+        const winnerModalTitle = document.getElementById('winnerModalTitle');
+        const winnerModalSub = document.getElementById('winnerModalSub');
+        const modalNewRoundBtn = document.getElementById('modalNewRoundBtn');
+        const closeWinnerModalBtn = document.getElementById('closeWinnerModalBtn');
+
         const nicknameInput = document.getElementById('nicknameInput');
         const roomInput = document.getElementById('roomInput');
         const createRoomBtn = document.getElementById('createRoomBtn');
         const joinRoomBtn = document.getElementById('joinRoomBtn');
+
         const displayName = document.getElementById('displayName');
         const roleTag = document.getElementById('roleTag');
         const displayRoom = document.getElementById('displayRoom');
         const connStatus = document.getElementById('connStatus');
+        const targetBadge = document.getElementById('targetBadge');
+        const targetDisplay = document.getElementById('targetDisplay');
+        const targetSelect = document.getElementById('targetSelect');
         const hostControls = document.getElementById('hostControls');
         const drawBtn = document.getElementById('drawBtn');
         const newRoundBtn = document.getElementById('newRoundBtn');
+
+        const lastBall = document.getElementById('lastBall');
         const lastNumberEl = document.getElementById('lastNumber');
         const calledCountEl = document.getElementById('calledCount');
         const historyPills = document.getElementById('historyPills');
-        const playersBar = document.getElementById('playersBar');
         const bingoBoard = document.getElementById('bingoBoard');
         const lineCountEl = document.getElementById('lineCount');
-        const winnerBanner = document.getElementById('winnerBanner');
+        const leaderboard = document.getElementById('leaderboard');
+        const roundStateTag = document.getElementById('roundStateTag');
+
         const shuffleLocalBtn = document.getElementById('shuffleLocalBtn');
         const shareBtn = document.getElementById('shareBtn');
         const roomBadge = document.getElementById('roomBadge');
+        const autoMarkToggle = document.getElementById('autoMarkToggle');
+        const soundToggle = document.getElementById('soundToggle');
         const toast = document.getElementById('toast');
 
-        // Auto-fill ?room=xxx saat halaman dibuka
+        // ===== Efek Suara (Web Audio API) =====
+        let audioCtx = null;
+        function playTone(freq, duration = 0.12, type = 'sine', volume = 0.12, delay = 0) {
+            if (!soundToggle.checked) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+        function sfxTick() { playTone(520 + Math.random() * 180, 0.04, 'triangle', 0.06); }
+        function sfxPop() { playTone(660, 0.1, 'sine', 0.12); playTone(880, 0.12, 'sine', 0.09, 0.05); }
+        function sfxLine() { [523, 659, 784].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.14, i * 0.07)); }
+        function sfxBingo() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => playTone(f, 0.25, 'triangle', 0.16, i * 0.1)); }
+
+        // ===== Konfeti =====
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti() {
+            const colors = ['#fbbf24', '#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#ffffff'];
+            confettiPieces = Array.from({ length: 130 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * canvas.height * 0.4,
+                w: 7 + Math.random() * 7,
+                h: 4 + Math.random() * 6,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vy: 3 + Math.random() * 4,
+                vx: (Math.random() - 0.5) * 4,
+                rot: Math.random() * 360,
+                vrot: (Math.random() - 0.5) * 10
+            }));
+            animateConfetti();
+        }
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces.forEach(p => {
+                p.y += p.vy; p.x += p.vx; p.rot += p.vrot;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rot * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+            });
+            confettiPieces = confettiPieces.filter(p => p.y < canvas.height + 30);
+            if (confettiPieces.length > 0) requestAnimationFrame(animateConfetti);
+        }
+
+        // ===== Inisialisasi =====
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const r = urlParams.get('room');
@@ -477,12 +804,6 @@
             setTimeout(() => toast.classList.remove('show'), 2200);
         }
 
-        function updateUrlRoom(room) {
-            const newUrl = new URL(window.location);
-            newUrl.searchParams.set('room', room);
-            window.history.pushState({ room }, '', newUrl);
-        }
-
         function setStatus(online, text) {
             connStatus.textContent = (online ? '● ' : '○ ') + text;
             connStatus.classList.toggle('offline', !online);
@@ -492,20 +813,23 @@
             const nick = nicknameInput.value.trim();
             const room = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             if (!nick || !room) {
-                alert('Harap isi Nama dan Kode Ruangan (huruf/angka)!');
+                alert('Harap isi Nama Panggilan dan Kode Ruangan (huruf/angka)!');
                 return;
             }
-
             isHost = asHost;
             currentNickname = nick;
             currentRoom = room;
             localStorage.setItem('bingo_nickname', nick);
-            updateUrlRoom(room);
+
+            const newUrl = new URL(window.location);
+            newUrl.searchParams.set('room', currentRoom);
+            window.history.pushState({ room: currentRoom }, '', newUrl);
 
             displayName.textContent = nick;
             displayRoom.textContent = room;
             roleTag.textContent = isHost ? ' (Host)' : ' (Player)';
             hostControls.classList.toggle('show', isHost);
+            modalNewRoundBtn.style.display = isHost ? 'block' : 'none';
 
             loginModal.classList.add('hidden');
             initPeer();
@@ -513,6 +837,7 @@
 
         createRoomBtn.addEventListener('click', () => startSession(true));
         joinRoomBtn.addEventListener('click', () => startSession(false));
+        closeWinnerModalBtn.addEventListener('click', () => winnerModal.classList.add('hidden'));
 
         function initPeer() {
             const roomId = ROOM_PREFIX + currentRoom;
@@ -522,7 +847,7 @@
                 if (isHost) {
                     setStatus(true, 'Online (Host)');
                     playersList = [{ name: currentNickname, lines: 0 }];
-                    renderPlayers();
+                    renderLeaderboard();
                 } else {
                     setStatus(false, 'Menghubungkan...');
                     hostConn = peer.connect(roomId);
@@ -533,7 +858,7 @@
             peer.on('connection', (conn) => {
                 if (!isHost) return;
                 connections.push(conn);
-                conn.on('data', (data) => handleHostReceive(conn, data));
+                conn.on('data', (data) => handleHostReceive(data));
                 conn.on('close', () => {
                     connections = connections.filter(c => c !== conn);
                 });
@@ -542,10 +867,10 @@
             peer.on('error', (err) => {
                 console.error(err);
                 if (err.type === 'unavailable-id') {
-                    alert('Kode ruangan ini sudah ada Host-nya! Silakan klik "Gabung (Player)" atau ganti Kode Ruangan.');
+                    alert('Room ini sudah ada Host-nya! Klik "Gabung (Player)" atau pakai kode lain.');
                     loginModal.classList.remove('hidden');
                 } else {
-                    setStatus(false, 'Gagal terhubung');
+                    setStatus(false, 'Terputus');
                 }
             });
         }
@@ -554,15 +879,19 @@
             connections.forEach(c => { if (c.open) c.send(payload); });
         }
 
-        function handleHostReceive(conn, data) {
+        function handleHostReceive(data) {
             if (data.type === 'JOIN') {
-                playersList.push({ name: data.name, lines: 0 });
+                if (!playersList.some(p => p.name === data.name)) {
+                    playersList.push({ name: data.name, lines: 0 });
+                }
                 broadcastState();
             } else if (data.type === 'UPDATE_LINES') {
+                if (gameOver) return;
                 const p = playersList.find(x => x.name === data.name);
                 if (p) p.lines = data.lines;
-                if (data.lines >= 5 && !winnerName) {
+                if (data.lines >= targetLines && !gameOver) {
                     winnerName = data.name;
+                    gameOver = true;
                 }
                 broadcastState();
             }
@@ -573,6 +902,8 @@
                 type: 'STATE',
                 calledNumbers,
                 playersList,
+                targetLines,
+                gameOver,
                 winnerName
             };
             applyState(state);
@@ -592,64 +923,138 @@
         }
 
         function applyState(state) {
+            const prevCount = calledNumbers.length;
+            const wasGameOver = gameOver;
+
             calledNumbers = state.calledNumbers || [];
             playersList = state.playersList || [];
+            targetLines = state.targetLines || 3;
+            gameOver = !!state.gameOver;
             winnerName = state.winnerName || '';
 
-            lastNumberEl.textContent = calledNumbers.length ? calledNumbers[calledNumbers.length - 1] : '--';
+            targetBadge.textContent = `Target: ${targetLines} Garis`;
+            targetDisplay.textContent = targetLines;
             calledCountEl.textContent = calledNumbers.length;
-            historyPills.innerHTML = calledNumbers.slice().reverse().map(n => `<span class="pill">${n}</span>`).join('');
 
-            if (winnerName) {
-                winnerBanner.textContent = `🎉 BINGO! ${winnerName} Menang! 🎉`;
-                winnerBanner.classList.add('show');
+            if (calledNumbers.length > 0) {
+                const latest = calledNumbers[calledNumbers.length - 1];
+                lastNumberEl.textContent = latest;
+                if (calledNumbers.length > prevCount) {
+                    lastBall.classList.remove('pop');
+                    void lastBall.offsetWidth;
+                    lastBall.classList.add('pop');
+                    sfxPop();
+
+                    // Auto-Mark jika diaktifkan
+                    if (autoMarkToggle.checked && !gameOver) {
+                        const idx = boardNumbers.indexOf(latest);
+                        if (idx !== -1 && !markedSet.has(idx)) {
+                            markedSet.add(idx);
+                            reportMyLines();
+                        }
+                    }
+                }
             } else {
-                winnerBanner.classList.remove('show');
+                lastNumberEl.textContent = '--';
             }
 
-            renderPlayers();
+            historyPills.innerHTML = calledNumbers.slice().reverse().map((n, i) =>
+                `<span class="pill ${i === 0 ? 'latest' : ''}">${n}</span>`
+            ).join('');
+
+            // Status selesai / berlangsung
+            drawBtn.disabled = gameOver || isDrawing;
+            roundStateTag.textContent = gameOver ? 'Selesai' : 'Berlangsung';
+            roundStateTag.style.color = gameOver ? 'var(--gold)' : 'var(--emerald)';
+
+            if (gameOver && !wasGameOver && winnerName) {
+                sfxBingo();
+                launchConfetti();
+                winnerModalTitle.textContent = winnerName === currentNickname ? 'KAMU BINGO! 🎉' : 'BINGO!';
+                winnerModalSub.textContent = `${winnerName} berhasil mencapai ${targetLines} garis lebih dulu! Permainan selesai.`;
+                winnerModal.classList.remove('hidden');
+            }
+
+            renderLeaderboard();
             renderBoard();
         }
 
-        function renderPlayers() {
-            playersBar.innerHTML = '<span>Pemain:</span>' + playersList.map(p =>
-                `<span class="player-chip">${p.name} (${p.lines})</span>`
-            ).join('');
+        function renderLeaderboard() {
+            const sorted = [...playersList].sort((a, b) => b.lines - a.lines);
+            leaderboard.innerHTML = sorted.map((p, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '•';
+                const isWin = gameOver && p.name === winnerName;
+                return `<div class="lb-item ${isWin ? 'winner' : ''}">
+                    <span>${medal} <strong>${p.name}</strong>${p.name === currentNickname ? ' (kamu)' : ''}</span>
+                    <span class="lb-score">${p.lines}/${targetLines}</span>
+                </div>`;
+            }).join('');
         }
 
-        // Host mengocok angka berikutnya
-        drawBtn.addEventListener('click', () => {
-            if (!isHost || winnerName) return;
-            const remaining = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => !calledNumbers.includes(n));
-            if (remaining.length === 0) return showToast('Semua angka sudah keluar!');
-            const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
-            calledNumbers.push(nextNum);
+        // Host ganti target garis sebelum ronde berjalan
+        targetSelect.addEventListener('change', () => {
+            if (!isHost) return;
+            targetLines = parseInt(targetSelect.value, 10);
             broadcastState();
         });
 
-        // Host memulai ronde baru (main terus-menerus)
-        newRoundBtn.addEventListener('click', () => {
+        // Host kocok angka 1–100 dengan animasi roulette
+        drawBtn.addEventListener('click', () => {
+            if (!isHost || gameOver || isDrawing) return;
+            const remaining = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1).filter(n => !calledNumbers.includes(n));
+            if (remaining.length === 0) return showToast('Semua 100 angka sudah keluar!');
+
+            isDrawing = true;
+            drawBtn.disabled = true;
+
+            let ticks = 0;
+            const timer = setInterval(() => {
+                lastNumberEl.textContent = remaining[Math.floor(Math.random() * remaining.length)];
+                sfxTick();
+                ticks++;
+                if (ticks >= 8) {
+                    clearInterval(timer);
+                    const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
+                    calledNumbers.push(nextNum);
+                    isDrawing = false;
+                    broadcastState();
+                }
+            }, 55);
+        });
+
+        // Mulai Ronde Baru
+        function triggerNewRound() {
             if (!isHost) return;
             calledNumbers = [];
             winnerName = '';
+            gameOver = false;
+            targetLines = parseInt(targetSelect.value, 10);
             playersList.forEach(p => p.lines = 0);
+            winnerModal.classList.add('hidden');
             resetLocalRound();
             broadcast({ type: 'RESET_ROUND' });
             broadcastState();
-        });
+        }
+        newRoundBtn.addEventListener('click', triggerNewRound);
+        modalNewRoundBtn.addEventListener('click', triggerNewRound);
 
         function resetLocalRound() {
+            winnerModal.classList.add('hidden');
+            lastLineCount = 0;
             generateBoard();
-            showToast('Ronde baru dimulai!');
+            showToast('Ronde baru dimulai! Semoga beruntung!');
         }
 
+        // Buat papan 5x5 acak dari angka 1–100
         function generateBoard() {
-            boardNumbers = Array.from({ length: 25 }, (_, i) => i + 1);
-            for (let i = boardNumbers.length - 1; i > 0; i--) {
+            const pool = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1);
+            for (let i = pool.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                [boardNumbers[i], boardNumbers[j]] = [boardNumbers[j], boardNumbers[i]];
+                [pool[i], pool[j]] = [pool[j], pool[i]];
             }
-            markedSet.clear();
+            boardNumbers = pool.slice(0, 25);
+            boardNumbers[FREE_INDEX] = 'FREE';
+            markedSet = new Set([FREE_INDEX]);
             renderBoard();
         }
 
@@ -661,33 +1066,47 @@
             boardNumbers.forEach((num, idx) => {
                 const cell = document.createElement('div');
                 cell.className = 'cell';
-                cell.textContent = num;
 
-                if (calledNumbers.includes(num)) cell.classList.add('called-hint');
-                if (markedSet.has(idx)) cell.classList.add('marked');
+                if (idx === FREE_INDEX) {
+                    cell.classList.add('free-cell', 'marked');
+                    cell.innerHTML = '★<br>FREE';
+                } else {
+                    cell.textContent = num;
+                    if (calledNumbers.includes(num)) cell.classList.add('called-hint');
+                    if (markedSet.has(idx)) cell.classList.add('marked');
+                    cell.addEventListener('click', () => toggleCell(idx, num));
+                }
+
                 if (win.cells.has(idx)) cell.classList.add('in-line');
-
-                cell.addEventListener('click', () => toggleCell(idx, num));
                 bingoBoard.appendChild(cell);
             });
         }
 
         function toggleCell(idx, num) {
-            // Hanya boleh menandai angka yang sudah dipanggil Host
-            if (!calledNumbers.includes(num)) {
-                showToast(`Angka ${num} belum keluar!`);
-                return;
-            }
-            if (markedSet.has(idx)) markedSet.delete(idx);
-            else markedSet.add(idx);
+            if (gameOver) return showToast('Ronde sudah selesai!');
+            if (!calledNumbers.includes(num)) return showToast(`Angka ${num} belum keluar!`);
 
-            const win = getWinningLines();
+            if (markedSet.has(idx)) markedSet.delete(idx);
+            else {
+                markedSet.add(idx);
+                sfxPop();
+            }
             renderBoard();
+            reportMyLines();
+        }
+
+        function reportMyLines() {
+            const win = getWinningLines();
+            if (win.count > lastLineCount && win.count < targetLines) sfxLine();
+            lastLineCount = win.count;
 
             if (isHost) {
                 const me = playersList.find(x => x.name === currentNickname);
                 if (me) me.lines = win.count;
-                if (win.count >= 5 && !winnerName) winnerName = currentNickname;
+                if (win.count >= targetLines && !gameOver) {
+                    winnerName = currentNickname;
+                    gameOver = true;
+                }
                 broadcastState();
             } else if (hostConn && hostConn.open) {
                 hostConn.send({ type: 'UPDATE_LINES', name: currentNickname, lines: win.count });
@@ -712,7 +1131,7 @@
         }
 
         shuffleLocalBtn.addEventListener('click', () => {
-            if (calledNumbers.length > 0) return showToast('Tidak bisa acak saat ronde berjalan');
+            if (calledNumbers.length > 0 && !gameOver) return showToast('Tidak bisa acak saat ronde berjalan');
             generateBoard();
         });
 
